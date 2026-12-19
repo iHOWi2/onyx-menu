@@ -10,20 +10,28 @@ using namespace ui;
 namespace {
 
 // ---- state -----------------------------------------------------------------------------------
-// Everything the menu controls lives here. Add a field, add one line in a page below.
+// Presentation only: these values drive the UI and are saved with a profile, nothing else reads
+// them. Add a field here and one line in a page below.
 
 struct Profile {
-    bool  boost = true, shield = false, lock = false, timer = false;
-    float power = 64.0f;
-    int   mode = 1;
-    bool  overlay = true, pulse = false;
-    float range = 120.0f, glow = 40.0f;
-    int   quality = 2;
+    // aim
+    bool  aim = true, silent = false, trigger = false, recoil = true, visible = true;
+    float fov = 60.0f, smooth = 35.0f;
+    int   bone = 0;
+    // visuals
+    bool  box = true, skeleton = false, health = true, name = true;
+    bool  distance = false, lines = false, chams = false, radar = true;
+    float range = 300.0f;
+    int   boxStyle = 0;
+    // misc
+    bool  crosshair = true, hitmarker = false, bhop = false, speed = false;
+    bool  zoom = false, night = false, stream = true, fps = false;
+    float boost = 1.5f, view = 90.0f;
+    int   cross = 1;
 };
 
 struct State {
-    unsigned magic = 0x31584E4F; // "ONX1"
-    bool     active = true;
+    unsigned magic = 0x32584E4F; // "ONX2"
     Profile  cur;
     Profile  slots[3];
     bool     used[3] = {false, false, false};
@@ -42,8 +50,9 @@ const ImU32 kAccent[5] = {
     IM_COL32(91, 140, 255, 255),  // azure
     IM_COL32(255, 92, 122, 255),  // rose
 };
-const Icon        kTabIcon[4] = {Ic_Grid, Ic_Eye, Ic_Layers, Ic_Tune};
-const char* const kTabName[4] = {"Core", "View", "Profiles", "Settings"};
+const int         kTabs = 5;
+const Icon        kTabIcon[kTabs] = {Ic_Crosshair, Ic_Eye, Ic_Grid, Ic_Layers, Ic_Tune};
+const char* const kTabName[kTabs] = {"Aim", "Visuals", "Misc", "Configs", "Settings"};
 const float       kSize[3] = {0.88f, 1.0f, 1.12f};
 
 // Design size of the panel, in units. FitScale maps units to pixels.
@@ -53,40 +62,73 @@ const float kTallW = 420.0f, kTallH = 330.0f; // narrow window: bottom bar
 State       st;
 std::string gPath;
 bool        gOpen = true, gResetScroll = false, gWide = false;
-float       gPageTime = 0.0f, gUptime = 0.0f;
+float       gPageTime = 0.0f;
 ImVec2      gDrag(0.0f, 0.0f);
 
 float Clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 int   Clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
+void Sanitize(Profile& p) {
+    p.bone = Clampi(p.bone, 0, 2);
+    p.boxStyle = Clampi(p.boxStyle, 0, 2);
+    p.cross = Clampi(p.cross, 0, 2);
+}
+
 // ---- pages -----------------------------------------------------------------------------------
 
-void PageCore() {
+void PageAim() {
     Profile& p = st.cur;
-    if (Hero(Ic_Power, "Active", "Standby", &st.active, gUptime) && st.active) gUptime = 0.0f;
-    Enabled(st.active);
+    static const char* const kBone[] = {"Head", "Neck", "Chest"};
+    char summary[32];
+    snprintf(summary, sizeof summary, "%s \xC2\xB7 %.0f\xC2\xB0", kBone[p.bone], p.fov);
+    Hero(Ic_Power, "Aimbot", summary, "Off", &p.aim);
+    Enabled(p.aim);
     Columns(gWide ? 4 : 2);
-    Tile(Ic_Bolt, "Boost", &p.boost);
-    Tile(Ic_Shield, "Shield", &p.shield);
-    Tile(Ic_Lock, "Lock", &p.lock);
-    Tile(Ic_Clock, "Timer", &p.timer);
-    Slider(Ic_Gauge, "Power", &p.power, 0.0f, 100.0f, "%.0f%%");
-    static const char* const kMode[] = {"Eco", "Auto", "Max"};
-    Segment("##mode", kMode, 3, &p.mode);
-}
-
-void PageView() {
-    Profile& p = st.cur;
+    Tile(Ic_EyeOff, "Silent", &p.silent);
+    Tile(Ic_Bolt, "Trigger", &p.trigger);
+    Tile(Ic_Recoil, "Recoil", &p.recoil);
+    Tile(Ic_Eye, "Visible", &p.visible);
     Columns(2);
-    Tile(Ic_Monitor, "Overlay", &p.overlay);
-    Tile(Ic_Pulse, "Pulse", &p.pulse);
-    Slider(Ic_Target, "Range", &p.range, 10.0f, 500.0f, "%.0f m");
-    Slider(Ic_Sun, "Glow", &p.glow, 0.0f, 100.0f, "%.0f%%");
-    static const char* const kQuality[] = {"Low", "Mid", "High"};
-    Segment("##quality", kQuality, 3, &p.quality);
+    Slider(Ic_Target, "FOV", &p.fov, 1.0f, 180.0f, "%.0f\xC2\xB0", false);
+    Slider(Ic_Pulse, "Smooth", &p.smooth, 0.0f, 100.0f, "%.0f%%", false);
+    Segment("##bone", kBone, 3, &p.bone);
 }
 
-void PageProfiles() {
+void PageVisuals() {
+    Profile& p = st.cur;
+    Columns(gWide ? 4 : 2);
+    Tile(Ic_Box, "Box", &p.box);
+    Tile(Ic_Figure, "Skeleton", &p.skeleton);
+    Tile(Ic_Heart, "Health", &p.health);
+    Tile(Ic_Tag, "Name", &p.name);
+    Tile(Ic_Ruler, "Distance", &p.distance);
+    Tile(Ic_Tracer, "Lines", &p.lines);
+    Tile(Ic_Contrast, "Chams", &p.chams);
+    Tile(Ic_Radar, "Radar", &p.radar);
+    Slider(Ic_Target, "Range", &p.range, 50.0f, 1000.0f, "%.0f m");
+    static const char* const kBox[] = {"Corner", "Full", "3D"};
+    Segment("##box", kBox, 3, &p.boxStyle);
+}
+
+void PageMisc() {
+    Profile& p = st.cur;
+    Columns(gWide ? 4 : 2);
+    Tile(Ic_Crosshair, "Crosshair", &p.crosshair);
+    Tile(Ic_Close, "Hitmarker", &p.hitmarker);
+    Tile(Ic_Jump, "Bhop", &p.bhop);
+    Tile(Ic_Gauge, "Speed", &p.speed);
+    Tile(Ic_Zoom, "Zoom", &p.zoom);
+    Tile(Ic_Moon, "Night", &p.night);
+    Tile(Ic_Monitor, "Stream", &p.stream);
+    Tile(Ic_Pulse, "FPS", &p.fps);
+    Columns(2);
+    Slider(Ic_Bolt, "Boost", &p.boost, 1.0f, 3.0f, "%.1fx", false);
+    Slider(Ic_Scale, "View", &p.view, 60.0f, 120.0f, "%.0f\xC2\xB0", false);
+    static const char* const kCross[] = {"Dot", "Cross", "Circle"};
+    Segment("##cross", kCross, 3, &p.cross);
+}
+
+void PageConfigs() {
     static const char* const kSlot[3] = {"01", "02", "03"};
     Columns(3);
     for (int i = 0; i < 3; ++i)
@@ -170,7 +212,7 @@ ImVec2 Fab(ImDrawList* dl, ImVec2 ds, float show) {
         dl->AddCircleFilled(pos, R, IM_COL32(24, 24, 27, 255));
         dl->AddCircle(pos, R - 0.5f, pal.line, 0, std::max(1.0f, S(1)));
         icons::Draw(dl, Ic_Logo, pos, S(24), pal.text);
-        if (st.active) { // live status at a glance
+        if (st.cur.aim) { // live status at a glance
             const ImVec2 dot(pos.x + R * 0.66f, pos.y - R * 0.66f);
             dl->AddCircleFilled(dot, S(5.5f), pal.bg);
             dl->AddCircleFilled(dot, S(3.5f), pal.accent);
@@ -209,24 +251,24 @@ void Panel(ImDrawList* dl, ImVec2 ds, ImVec2 fab, float open) {
     dl->AddRect(panel.a, panel.b, pal.line, rad, 0, std::max(1.0f, S(1)));
 
     // Tabs: icons only, one sliding indicator.
-    const float cell = S(40);
+    const float cell = S(38);
     ImVec2      c0, stepv, half;
     if (wide) {
-        const float gap = S(6), total = cell * 4.0f + gap * 3.0f;
+        const float gap = S(4), total = cell * kTabs + gap * (kTabs - 1);
         const float top = rail.a.y + headH, bottom = rail.b.y - S(12);
         c0 = ImVec2(rail.c().x, floorf((top + bottom - total) * 0.5f + cell * 0.5f));
         stepv = ImVec2(0.0f, cell + gap);
         half = ImVec2(cell * 0.5f, cell * 0.5f);
         icons::Draw(dl, Ic_Logo, ImVec2(rail.c().x, rail.a.y + headH * 0.5f + S(2)), S(24), pal.text);
     } else {
-        c0 = ImVec2(p.x + W / 8.0f, rail.c().y);
-        stepv = ImVec2(W / 4.0f, 0.0f);
+        c0 = ImVec2(p.x + W / (kTabs * 2.0f), rail.c().y);
+        stepv = ImVec2(W / kTabs, 0.0f);
         half = ImVec2(S(28), S(20));
     }
     const float  sel = Spring(ImGui::GetID("##tab"), (float)st.tab, 460.0f, 32.0f);
     const ImVec2 ind(c0.x + stepv.x * sel, c0.y + stepv.y * sel);
-    dl->AddRectFilled(ImVec2(ind.x - half.x, ind.y - half.y), ImVec2(ind.x + half.x, ind.y + half.y), pal.tileHi, S(13));
-    for (int i = 0; i < 4; ++i) {
+    dl->AddRectFilled(ImVec2(ind.x - half.x, ind.y - half.y), ImVec2(ind.x + half.x, ind.y + half.y), pal.tileHi, S(12));
+    for (int i = 0; i < kTabs; ++i) {
         const ImVec2 c(c0.x + stepv.x * (float)i, c0.y + stepv.y * (float)i);
         const Rect   hit = wide ? Rect{ImVec2(rail.a.x, c.y - stepv.y * 0.5f), ImVec2(rail.b.x, c.y + stepv.y * 0.5f)}
                                 : Rect{ImVec2(c.x - stepv.x * 0.5f, rail.a.y), ImVec2(c.x + stepv.x * 0.5f, rail.b.y)};
@@ -279,9 +321,10 @@ void Panel(ImDrawList* dl, ImVec2 ds, ImVec2 fab, float open) {
     ImGui::PushID(st.tab);
     BeginPage(area, gPageTime);
     switch (st.tab) {
-        case 0: PageCore(); break;
-        case 1: PageView(); break;
-        case 2: PageProfiles(); break;
+        case 0: PageAim(); break;
+        case 1: PageVisuals(); break;
+        case 2: PageMisc(); break;
+        case 3: PageConfigs(); break;
         default: PageSettings(); break;
     }
     EndPage();
@@ -307,11 +350,13 @@ void menu::Init(const char* dataDir) {
         if (fread(&tmp, sizeof tmp, 1, f) == 1 && tmp.magic == State().magic) st = tmp;
         fclose(f);
     }
-    st.tab = Clampi(st.tab, 0, 3);
+    st.tab = Clampi(st.tab, 0, kTabs - 1);
     st.slot = Clampi(st.slot, 0, 2);
     st.accent = Clampi(st.accent, 0, 4);
     st.size = Clampi(st.size, 0, 2);
     st.glass = Clampf(st.glass, 60.0f, 100.0f);
+    Sanitize(st.cur);
+    for (Profile& p : st.slots) Sanitize(p);
 }
 
 void menu::Save() {
@@ -343,9 +388,7 @@ bool menu::Back() {
 void menu::Frame() {
     ui::NewFrame(kAccent[st.accent]);
     const ImVec2 ds = ImGui::GetIO().DisplaySize;
-    const float  dt = ui::Dt();
-    if (st.active) gUptime += dt;
-    gPageTime += dt;
+    gPageTime += ui::Dt();
     pal.panel = Alpha(IM_COL32(18, 18, 20, 255), st.glass / 100.0f);
     pal.rail = Alpha(IM_COL32(13, 13, 15, 255), st.glass / 100.0f);
 
