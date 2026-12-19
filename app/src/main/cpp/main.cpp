@@ -5,6 +5,7 @@
 #include <android/configuration.h>
 #include <android_native_app_glue.h>
 
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <vector>
@@ -25,7 +26,7 @@ EGLDisplay   gDisplay = EGL_NO_DISPLAY;
 EGLSurface   gSurface = EGL_NO_SURFACE;
 EGLContext   gContext = EGL_NO_CONTEXT;
 bool         gReady = false, gResumed = false, gBackConsumed = false;
-float        gDensity = 2.75f, gUserScale = 0.0f;
+float        gDensity = 2.75f;
 std::vector<unsigned char> gMedium, gSemi;
 
 std::vector<unsigned char> ReadAsset(const char* name) {
@@ -62,10 +63,13 @@ void LoadFonts() {
     if (gSemi.empty()) gSemi = ReadFile("/system/fonts/Roboto-Bold.ttf");
 }
 
+float TargetScale() {
+    return menu::FitScale((float)ANativeWindow_getWidth(gApp->window), (float)ANativeWindow_getHeight(gApp->window), gDensity);
+}
+
 // Fonts are baked at the exact pixel size, so text stays sharp at every UI size.
-void ApplyScale() {
-    gUserScale = menu::UserScale();
-    ui::scale = gDensity * gUserScale;
+void ApplyScale(float s) {
+    ui::scale = s;
     ImGui::GetIO().Fonts->Clear();
     ui::BuildFonts(gMedium.data(), (int)gMedium.size(), gSemi.data(), (int)gSemi.size());
     ImGui_ImplOpenGL3_DestroyFontsTexture(); // the next NewFrame() uploads the new atlas
@@ -102,7 +106,7 @@ void Init() {
     const int dpi = AConfiguration_getDensity(gApp->config);
     gDensity = (dpi >= 120 && dpi <= 960) ? (float)dpi / 160.0f : 2.75f;
     LoadFonts();
-    ApplyScale();
+    ApplyScale(TargetScale());
     icons::Init(24.0f * gDensity * 2.0f); // 2x supersampled, mipmapped
     gReady = true;
 }
@@ -130,7 +134,8 @@ void Shutdown() {
 void Frame() {
     if (!gReady || !gResumed) return;
     ImGuiIO& io = ImGui::GetIO();
-    if (menu::UserScale() != gUserScale && !io.MouseDown[0]) ApplyScale();
+    const float want = TargetScale(); // follows the Size setting and window resizes
+    if (fabsf(want - ui::scale) > 0.01f && !io.MouseDown[0]) ApplyScale(want);
 
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplAndroid_NewFrame();
