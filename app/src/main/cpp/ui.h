@@ -28,12 +28,11 @@ struct Fonts {
 
 enum Gesture { G_None, G_Horizontal, G_Vertical };
 
-extern float   scale;   // pixels per dp
-extern bool    compact; // short screens: tighter hero
+extern float   scale; // pixels per design unit, see menu::FitScale
 extern Palette pal;
 extern Fonts   fonts;
 
-inline float S(float dp) { return floorf(dp * scale + 0.5f); }
+inline float S(float u) { return floorf(u * scale + 0.5f); }
 inline float Sat(float t) { return t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t); }
 inline float EaseOut(float t) { t = 1.0f - Sat(t); return 1.0f - t * t * t; }
 
@@ -70,7 +69,7 @@ void BeginPage(Rect area, float time); // time since the page appeared, drives t
 void EndPage();                        // kinetic scroll, edge fades, scroll hint
 void Columns(int n);
 void Enabled(bool on);
-void Gap(float dp);
+void Gap(float units);
 
 // ---- widgets -------------------------------------------------------------------------------
 bool Hero(Icon ic, const char* on, const char* off, bool* v, float seconds);

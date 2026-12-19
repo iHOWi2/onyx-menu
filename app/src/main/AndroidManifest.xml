@@ -13,7 +13,8 @@
         <activity
             android:name="android.app.NativeActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
-            android:exported="true">
+            android:exported="true"
+            android:screenOrientation="sensorLandscape">
             <meta-data android:name="android.app.lib_name" android:value="onyx" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

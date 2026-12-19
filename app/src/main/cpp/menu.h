@@ -6,5 +6,5 @@ void  Save();
 void  Frame();                   // call between ImGui::NewFrame() and ImGui::Render()
 bool  IsOpen();
 bool  Back();                    // true if the back press was consumed
-float UserScale();               // UI size multiplier chosen in Settings
+float FitScale(float w, float h, float density); // pixels per design unit for this screen
 }
