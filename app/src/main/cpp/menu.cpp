@@ -44,7 +44,11 @@ const ImU32 kAccent[5] = {
 };
 const Icon        kTabIcon[4] = {Ic_Grid, Ic_Eye, Ic_Layers, Ic_Tune};
 const char* const kTabName[4] = {"Core", "View", "Profiles", "Settings"};
-const float       kSize[3] = {0.88f, 1.0f, 1.14f};
+const float       kSize[3] = {0.88f, 1.0f, 1.12f};
+
+// Design size of the panel, in units. FitScale maps units to pixels.
+const float kWideW = 600.0f, kWideH = 272.0f; // landscape: side rail
+const float kTallW = 420.0f, kTallH = 330.0f; // narrow window: bottom bar
 
 State       st;
 std::string gPath;
@@ -115,7 +119,6 @@ void PageSettings() {
     Columns(2);
     Tile(Ic_Moon, "Dim", &st.dim);
     Tile(Ic_Dock, "Snap", &st.snap);
-    Caption("Onyx 1.0");
 }
 
 // ---- chrome ----------------------------------------------------------------------------------
@@ -132,7 +135,7 @@ void Backdrop(ImDrawList* dl, ImVec2 ds) {
 // Floating launcher: tap opens, drag moves, release snaps to the nearest edge.
 ImVec2 Fab(ImDrawList* dl, ImVec2 ds, float show) {
     ImGuiIO&      io = ImGui::GetIO();
-    const float   R = S(28), m = S(16) + R;
+    const float   R = S(24), m = S(14) + R;
     const ImGuiID ix = ImGui::GetID("##fabx"), iy = ImGui::GetID("##faby");
     const ImVec2  target(Clampf(st.fabX * ds.x, m, ds.x - m), Clampf(st.fabY * ds.y, m, ds.y - m));
     ImVec2        pos(Spring(ix, target.x, 300.0f, 26.0f), Spring(iy, target.y, 300.0f, 26.0f));
@@ -163,14 +166,14 @@ ImVec2 Fab(ImDrawList* dl, ImVec2 ds, float show) {
     const float press = Smooth(ImGui::GetID("##fabpress"), held ? 1.0f : 0.0f, 24.0f);
     if (show > 0.01f) {
         const Fx fx = FxBegin(dl);
-        Shadow(dl, Rect{ImVec2(pos.x - R, pos.y - R), ImVec2(pos.x + R, pos.y + R)}, R, S(14), 0.55f);
+        Shadow(dl, Rect{ImVec2(pos.x - R, pos.y - R), ImVec2(pos.x + R, pos.y + R)}, R, S(12), 0.55f);
         dl->AddCircleFilled(pos, R, IM_COL32(24, 24, 27, 255));
         dl->AddCircle(pos, R - 0.5f, pal.line, 0, std::max(1.0f, S(1)));
-        icons::Draw(dl, Ic_Logo, pos, S(26), pal.text);
+        icons::Draw(dl, Ic_Logo, pos, S(24), pal.text);
         if (st.active) { // live status at a glance
             const ImVec2 dot(pos.x + R * 0.66f, pos.y - R * 0.66f);
-            dl->AddCircleFilled(dot, S(6), pal.bg);
-            dl->AddCircleFilled(dot, S(4), pal.accent);
+            dl->AddCircleFilled(dot, S(5.5f), pal.bg);
+            dl->AddCircleFilled(dot, S(3.5f), pal.accent);
         }
         FxEnd(fx, pos, (0.7f + 0.3f * show) * (1.0f - 0.07f * press), ImVec2(0.0f, 0.0f), show);
     }
@@ -181,17 +184,16 @@ void Panel(ImDrawList* dl, ImVec2 ds, ImVec2 fab, float open) {
     ImGuiIO& io = ImGui::GetIO();
 
     // Layout: side rail when there is width for it, bottom bar otherwise.
-    const bool  wide = gWide = ds.x >= S(600);
-    const float W = wide ? std::min(S(660), ds.x - S(32)) : std::min(S(440), ds.x - S(24));
-    const float H = wide ? std::min(S(384), ds.y - S(16)) : std::min(S(500), ds.y - S(56));
-    ui::compact = wide && ds.y < S(420);
+    const bool  wide = gWide = ds.x > ds.y * 1.15f;
+    const float W = std::min(S(wide ? kWideW : kTallW), ds.x - S(16));
+    const float H = std::min(S(wide ? kWideH : kTallH), ds.y - S(16));
     const ImVec2 base((ds.x - W) * 0.5f, (ds.y - H) * 0.5f);
     const float  mx = std::max(0.0f, base.x - S(8)), my = std::max(0.0f, base.y - S(8));
     gDrag.x = Clampf(gDrag.x, -mx, mx);
     gDrag.y = Clampf(gDrag.y, -my, my);
     const ImVec2 p(floorf(base.x + gDrag.x), floorf(base.y + gDrag.y));
     const Rect   panel{p, ImVec2(p.x + W, p.y + H)};
-    const float  railSize = wide ? S(76) : S(66), rad = S(26), headH = wide ? S(54) : S(62);
+    const float  railSize = wide ? S(64) : S(58), rad = S(22), headH = S(46);
     const Rect   rail = wide ? Rect{p, ImVec2(p.x + railSize, panel.b.y)} : Rect{ImVec2(p.x, panel.b.y - railSize), panel.b};
     const Rect   body = wide ? Rect{ImVec2(rail.b.x, p.y), panel.b} : Rect{p, ImVec2(panel.b.x, rail.a.y)};
 
@@ -201,29 +203,29 @@ void Panel(ImDrawList* dl, ImVec2 ds, ImVec2 fab, float open) {
     if (gOpen && Tap() && !panel.has(io.MouseClickedPos[0])) gOpen = false;
 
     const Fx fx = FxBegin(dl);
-    Shadow(dl, panel, rad, S(36), 0.6f);
+    Shadow(dl, panel, rad, S(32), 0.6f);
     dl->AddRectFilled(panel.a, panel.b, pal.panel, rad);
     dl->AddRectFilled(rail.a, rail.b, pal.rail, rad, wide ? ImDrawFlags_RoundCornersLeft : ImDrawFlags_RoundCornersBottom);
     dl->AddRect(panel.a, panel.b, pal.line, rad, 0, std::max(1.0f, S(1)));
 
     // Tabs: icons only, one sliding indicator.
-    const float cell = S(48);
+    const float cell = S(40);
     ImVec2      c0, stepv, half;
     if (wide) {
-        const float gap = S(8), total = cell * 4.0f + gap * 3.0f;
+        const float gap = S(6), total = cell * 4.0f + gap * 3.0f;
         const float top = rail.a.y + headH, bottom = rail.b.y - S(12);
         c0 = ImVec2(rail.c().x, floorf((top + bottom - total) * 0.5f + cell * 0.5f));
         stepv = ImVec2(0.0f, cell + gap);
         half = ImVec2(cell * 0.5f, cell * 0.5f);
-        icons::Draw(dl, Ic_Logo, ImVec2(rail.c().x, rail.a.y + headH * 0.5f + S(2)), S(26), pal.text);
+        icons::Draw(dl, Ic_Logo, ImVec2(rail.c().x, rail.a.y + headH * 0.5f + S(2)), S(24), pal.text);
     } else {
         c0 = ImVec2(p.x + W / 8.0f, rail.c().y);
         stepv = ImVec2(W / 4.0f, 0.0f);
-        half = ImVec2(S(30), S(22));
+        half = ImVec2(S(28), S(20));
     }
     const float  sel = Spring(ImGui::GetID("##tab"), (float)st.tab, 460.0f, 32.0f);
     const ImVec2 ind(c0.x + stepv.x * sel, c0.y + stepv.y * sel);
-    dl->AddRectFilled(ImVec2(ind.x - half.x, ind.y - half.y), ImVec2(ind.x + half.x, ind.y + half.y), pal.tileHi, S(16));
+    dl->AddRectFilled(ImVec2(ind.x - half.x, ind.y - half.y), ImVec2(ind.x + half.x, ind.y + half.y), pal.tileHi, S(13));
     for (int i = 0; i < 4; ++i) {
         const ImVec2 c(c0.x + stepv.x * (float)i, c0.y + stepv.y * (float)i);
         const Rect   hit = wide ? Rect{ImVec2(rail.a.x, c.y - stepv.y * 0.5f), ImVec2(rail.b.x, c.y + stepv.y * 0.5f)}
@@ -237,7 +239,7 @@ void Panel(ImDrawList* dl, ImVec2 ds, ImVec2 fab, float open) {
         }
         const float press = Smooth(ImGui::GetID("##tabhit"), held ? 1.0f : 0.0f, 24.0f);
         ImGui::PopID();
-        icons::Draw(dl, kTabIcon[i], c, S(24) * (1.0f - 0.12f * press), Mix(pal.mute, pal.accent, 1.0f - fabsf(sel - (float)i)));
+        icons::Draw(dl, kTabIcon[i], c, S(22) * (1.0f - 0.12f * press), Mix(pal.mute, pal.accent, 1.0f - fabsf(sel - (float)i)));
     }
 
     // Header: one word, one button.
@@ -245,19 +247,19 @@ void Panel(ImDrawList* dl, ImVec2 ds, ImVec2 fab, float open) {
     {
         const float enter = EaseOut(gPageTime / 0.3f);
         const Fx    tf = FxBegin(dl);
-        Text(dl, fonts.title, ImVec2(body.a.x + S(22), hy - fonts.title->FontSize * 0.5f), pal.text, kTabName[st.tab]);
+        Text(dl, fonts.title, ImVec2(body.a.x + S(18), hy + S(2) - fonts.title->FontSize * 0.5f), pal.text, kTabName[st.tab]);
         FxEnd(tf, ImVec2(0.0f, 0.0f), 1.0f, ImVec2((1.0f - enter) * S(12), 0.0f), enter);
     }
-    const ImVec2 cc(body.b.x - S(16) - S(18), hy);
+    const ImVec2 cc(body.b.x - S(16) - S(14), hy + S(2));
     bool         closeHeld = false;
-    if (Hit("##close", Rect{ImVec2(cc.x - S(24), cc.y - S(24)), ImVec2(cc.x + S(24), cc.y + S(24))}, &closeHeld)) gOpen = false;
+    if (Hit("##close", Rect{ImVec2(cc.x - S(22), body.a.y), ImVec2(body.b.x, body.a.y + headH)}, &closeHeld)) gOpen = false;
     const float cp = Smooth(ImGui::GetID("##close"), closeHeld ? 1.0f : 0.0f, 24.0f);
-    dl->AddCircleFilled(cc, S(18) * (1.0f - 0.08f * cp), Mix(pal.tile, pal.tileHi, cp));
-    icons::Draw(dl, Ic_Close, cc, S(18), pal.dim);
+    dl->AddCircleFilled(cc, S(14) * (1.0f - 0.08f * cp), Mix(pal.tile, pal.tileHi, cp));
+    icons::Draw(dl, Ic_Close, cc, S(16), pal.dim);
 
     // The header doubles as a drag handle.
     ImGui::SetCursorScreenPos(body.a);
-    ImGui::InvisibleButton("##grab", ImVec2(cc.x - S(28) - body.a.x, headH));
+    ImGui::InvisibleButton("##grab", ImVec2(cc.x - S(22) - body.a.x, headH));
     if (ImGui::IsItemActive() && CurrentGesture() != G_None) {
         gDrag.x += io.MouseDelta.x;
         gDrag.y += io.MouseDelta.y;
@@ -321,7 +323,16 @@ void menu::Save() {
 }
 
 bool  menu::IsOpen() { return gOpen; }
-float menu::UserScale() { return kSize[st.size]; }
+
+// The panel takes a share of the screen (about 70% of its height in landscape) instead of a
+// fixed physical size, capped so it never grows oversized on tablets.
+float menu::FitScale(float w, float h, float density) {
+    const float user = kSize[st.size];
+    float       s = density * 1.15f * user;
+    if (w > h * 1.15f) s = std::min(s, std::min(0.70f * user * h / kWideH, 0.90f * w / kWideW));
+    else               s = std::min(s, std::min(0.94f * w / kTallW, 0.80f * h / kTallH));
+    return std::max(1.0f, s);
+}
 
 bool menu::Back() {
     if (!gOpen) return false;
