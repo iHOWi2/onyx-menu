@@ -7,7 +7,6 @@
 namespace ui {
 
 float   scale = 2.0f;
-bool    compact = false;
 Palette pal = {
     IM_COL32(8, 8, 10, 255),      // bg
     IM_COL32(18, 18, 20, 255),    // panel
@@ -89,11 +88,11 @@ void Span(ImDrawList* dl, Rect r, float rounding, float x0, float x1, ImU32 col)
 }
 
 void EndRow() {
-    if (P.col != 0) { P.y += P.rowH + S(8); P.col = 0; }
+    if (P.col != 0) { P.y += P.rowH + S(6); P.col = 0; }
 }
 
 Rect Place(float h, bool full) {
-    const float gap = S(8);
+    const float gap = S(6);
     if (full) EndRow();
     const int   cols = full ? 1 : P.cols;
     const float cw = floorf((P.width - gap * (cols - 1)) / cols);
@@ -113,7 +112,7 @@ Item ItemBegin(Rect r) {
 }
 
 void ItemEnd(const Item& it, float press, bool dimmable = true) {
-    FxEnd(it.fx, it.r.c(), 1.0f - 0.035f * press, ImVec2(0.0f, (1.0f - it.enter) * S(16)),
+    FxEnd(it.fx, it.r.c(), 1.0f - 0.035f * press, ImVec2(0.0f, (1.0f - it.enter) * S(12)),
           it.enter * (dimmable ? P.dim : 1.0f));
 }
 
@@ -130,17 +129,17 @@ void BuildFonts(const void* medium, int mediumBytes, const void* semi, int semiB
     cfg.OversampleV = 1;
     cfg.PixelSnapH = true;
     cfg.GlyphRanges = ranges;
-    auto add = [&](const void* data, int bytes, float dp) -> ImFont* {
-        if (data && bytes > 0) return io.Fonts->AddFontFromMemoryTTF(const_cast<void*>(data), bytes, S(dp), &cfg);
+    auto add = [&](const void* data, int bytes, float size) -> ImFont* {
+        if (data && bytes > 0) return io.Fonts->AddFontFromMemoryTTF(const_cast<void*>(data), bytes, S(size), &cfg);
         ImFontConfig fallback;
-        fallback.SizePixels = S(dp);
+        fallback.SizePixels = S(size);
         return io.Fonts->AddFontDefault(&fallback);
     };
     if (!semi || semiBytes <= 0) { semi = medium; semiBytes = mediumBytes; }
-    // ImGui sizes are line heights: Inter at 17 reads like a 14px UI face.
-    fonts.body  = add(medium, mediumBytes, 17.0f);
-    fonts.small = add(medium, mediumBytes, 14.0f);
-    fonts.title = add(semi, semiBytes, 24.0f);
+    // ImGui sizes are line heights: Inter at 16 reads like a 13px UI face.
+    fonts.body  = add(medium, mediumBytes, 16.0f);
+    fonts.small = add(medium, mediumBytes, 13.0f);
+    fonts.title = add(semi, semiBytes, 22.0f);
     io.Fonts->Build();
 }
 
@@ -329,7 +328,7 @@ void EndPage() {
 }
 
 void Columns(int n) { EndRow(); P.cols = n < 1 ? 1 : n; }
-void Gap(float dp) { EndRow(); P.y += S(dp); }
+void Gap(float units) { EndRow(); P.y += S(units); }
 
 void Enabled(bool on) {
     P.enabled = on;
@@ -339,7 +338,7 @@ void Enabled(bool on) {
 // ---- widgets -------------------------------------------------------------------------------
 
 bool Hero(Icon ic, const char* on, const char* off, bool* v, float seconds) {
-    const Rect r = Place(S(compact ? 76 : 92), true);
+    const Rect r = Place(S(60), true);
     const Item it = ItemBegin(r);
     bool held = false, changed = false;
     if (Hit("##hero", r, &held)) { *v = !*v; changed = true; }
@@ -349,29 +348,29 @@ bool Hero(Icon ic, const char* on, const char* off, bool* v, float seconds) {
     const float   now = (float)ImGui::GetTime();
     ImDrawList*   dl = P.dl;
 
-    dl->AddRectFilled(r.a, r.b, pal.tile, S(22));
+    dl->AddRectFilled(r.a, r.b, pal.tile, S(16));
 
-    const float  R = S(compact ? 23 : 27), cy = r.c().y;
-    const ImVec2 c(r.a.x + S(18) + R, cy);
+    const float  R = S(19), cy = r.c().y;
+    const ImVec2 c(r.a.x + S(12) + R, cy);
     if (a > 0.01f) { // heartbeat ring while running
         const float ph = fmodf(now / 2.2f, 1.0f);
-        dl->AddCircle(c, R + S(12) * EaseOut(ph), Alpha(pal.accent, a * (1.0f - ph) * 0.55f), 0, S(1.5f));
+        dl->AddCircle(c, R + S(6) * EaseOut(ph), Alpha(pal.accent, a * (1.0f - ph) * 0.6f), 0, S(1.5f));
     }
     dl->AddCircleFilled(c, R, Mix(pal.tileHi, pal.accent, a));
-    icons::Draw(dl, ic, c, S(26), Mix(pal.dim, pal.onAccent, a));
+    icons::Draw(dl, ic, c, S(22), Mix(pal.dim, pal.onAccent, a));
 
     const float tx = c.x + R + S(16);
-    TextL(dl, fonts.title, tx, cy - S(10) + (1.0f - a) * S(6), Alpha(pal.text, a), on);
-    TextL(dl, fonts.title, tx, cy - S(10) - a * S(6), Alpha(pal.text, 1.0f - a), off);
+    TextL(dl, fonts.title, tx, cy - S(8) + (1.0f - a) * S(5), Alpha(pal.text, a), on);
+    TextL(dl, fonts.title, tx, cy - S(8) - a * S(5), Alpha(pal.text, 1.0f - a), off);
     char      buf[16];
     const int sec = (int)seconds;
     snprintf(buf, sizeof buf, "%02d:%02d:%02d", sec / 3600 % 100, sec / 60 % 60, sec % 60);
-    TextL(dl, fonts.small, tx, cy + S(15), Mix(pal.mute, pal.dim, a), buf);
+    TextL(dl, fonts.small, tx, cy + S(12), Mix(pal.mute, pal.dim, a), buf);
 
-    const float bw = S(3), step = S(7), x1 = r.b.x - S(24);
+    const float bw = S(3), step = S(6), x1 = r.b.x - S(20);
     for (int i = 0; i < 5; ++i) { // level meter
         const float wave = 0.5f + 0.5f * sinf(now * 5.0f + (float)i * 1.7f);
-        const float h = S(4) + S(18) * a * wave;
+        const float h = S(4) + S(14) * a * wave;
         const float x = x1 - (float)(4 - i) * step - bw;
         dl->AddRectFilled(ImVec2(x, cy - h * 0.5f), ImVec2(x + bw, cy + h * 0.5f), Mix(pal.mute, pal.accent, a), bw * 0.5f);
     }
@@ -380,7 +379,7 @@ bool Hero(Icon ic, const char* on, const char* off, bool* v, float seconds) {
 }
 
 bool Tile(Icon ic, const char* label, bool* v) {
-    const Rect r = Place(S(56), false);
+    const Rect r = Place(S(44), false);
     const Item it = ItemBegin(r);
     bool held = false, changed = false;
     if (Hit(label, r, &held) && P.enabled) { *v = !*v; changed = true; }
@@ -388,15 +387,15 @@ bool Tile(Icon ic, const char* label, bool* v) {
     const float   on = Smooth(id, *v ? 1.0f : 0.0f, 14.0f);
     const float   press = Smooth(id + 1, held && P.enabled ? 1.0f : 0.0f, 24.0f);
     const float   cy = r.c().y;
-    P.dl->AddRectFilled(r.a, r.b, Mix(pal.tile, pal.accent, on), S(18));
-    icons::Draw(P.dl, ic, ImVec2(r.a.x + S(24), cy), S(22), Mix(pal.dim, pal.onAccent, on));
-    TextL(P.dl, fonts.body, r.a.x + S(46), cy, Mix(pal.text, pal.onAccent, on), label);
+    P.dl->AddRectFilled(r.a, r.b, Mix(pal.tile, pal.accent, on), S(14));
+    icons::Draw(P.dl, ic, ImVec2(r.a.x + S(20), cy), S(20), Mix(pal.dim, pal.onAccent, on));
+    TextL(P.dl, fonts.body, r.a.x + S(38), cy, Mix(pal.text, pal.onAccent, on), label);
     ItemEnd(it, press);
     return changed;
 }
 
 bool Slider(Icon ic, const char* label, float* v, float lo, float hi, const char* fmt) {
-    const Rect r = Place(S(56), true);
+    const Rect r = Place(S(44), true);
     const Item it = ItemBegin(r);
     ImGuiIO&   io = ImGui::GetIO();
     ImGui::SetCursorScreenPos(r.a);
@@ -415,23 +414,23 @@ bool Slider(Icon ic, const char* label, float* v, float lo, float hi, const char
     const ImGuiID id = ImGui::GetID(label);
     const float   t = Sat(Smooth(id, (*v - lo) / (hi - lo), drag ? 60.0f : 18.0f));
     const float   act = Smooth(id + 1, drag ? 1.0f : 0.0f, 18.0f);
-    const float   rad = S(18), cy = r.c().y, edge = r.a.x + r.w() * t;
+    const float   rad = S(14), cy = r.c().y, edge = r.a.x + r.w() * t;
     ImDrawList*   dl = P.dl;
 
     dl->AddRectFilled(r.a, r.b, pal.tile, rad);
-    Span(dl, r, rad, r.a.x, edge, Alpha(pal.accent, 0.15f + 0.09f * act));
-    Span(dl, r, rad, edge - S(2), edge, Alpha(pal.accent, 0.55f + 0.45f * act));
-    icons::Draw(dl, ic, ImVec2(r.a.x + S(24), cy), S(22), Mix(pal.dim, pal.text, act));
-    TextL(dl, fonts.body, r.a.x + S(46), cy, pal.text, label);
+    Span(dl, r, rad, r.a.x, edge, Alpha(pal.accent, 0.12f + 0.08f * act));
+    Span(dl, r, rad, edge - S(2), edge, Alpha(pal.accent, 0.6f + 0.4f * act));
+    icons::Draw(dl, ic, ImVec2(r.a.x + S(20), cy), S(20), Mix(pal.dim, pal.text, act));
+    TextL(dl, fonts.body, r.a.x + S(38), cy, pal.text, label);
     char buf[24];
     snprintf(buf, sizeof buf, fmt, *v);
-    TextR(dl, fonts.body, r.b.x - S(18), cy, Mix(pal.dim, pal.text, act), buf);
+    TextR(dl, fonts.body, r.b.x - S(16), cy, Mix(pal.dim, pal.text, act), buf);
     ItemEnd(it, 0.0f);
     return changed;
 }
 
 bool Segment(const char* id, const char* const* labels, int n, int* v) {
-    const Rect  r = Place(S(48), true);
+    const Rect  r = Place(S(40), true);
     const Item  it = ItemBegin(r);
     const float pad = S(4), sw = (r.w() - pad * 2.0f) / (float)n;
     bool        changed = false;
@@ -442,9 +441,9 @@ bool Segment(const char* id, const char* const* labels, int n, int* v) {
     }
     const float x = Spring(ImGui::GetID(id), (float)*v, 520.0f, 34.0f);
     ImDrawList* dl = P.dl;
-    dl->AddRectFilled(r.a, r.b, pal.tile, S(18));
+    dl->AddRectFilled(r.a, r.b, pal.tile, S(14));
     const ImVec2 pa(r.a.x + pad + sw * x, r.a.y + pad);
-    dl->AddRectFilled(pa, ImVec2(pa.x + sw, r.b.y - pad), pal.tileHi, S(14));
+    dl->AddRectFilled(pa, ImVec2(pa.x + sw, r.b.y - pad), pal.tileHi, S(10));
     for (int i = 0; i < n; ++i)
         TextC(dl, fonts.body, r.a.x + pad + sw * ((float)i + 0.5f), r.c().y,
               Mix(pal.mute, pal.text, 1.0f - fabsf(x - (float)i)), labels[i]);
@@ -453,14 +452,14 @@ bool Segment(const char* id, const char* const* labels, int n, int* v) {
 }
 
 bool Swatches(Icon ic, const char* label, const ImU32* colors, int n, int* v) {
-    const Rect  r = Place(S(56), true);
+    const Rect  r = Place(S(44), true);
     const Item  it = ItemBegin(r);
-    const float cy = r.c().y, step = S(34), x0 = r.b.x - S(10) - step * (float)n;
+    const float cy = r.c().y, step = S(30), x0 = r.b.x - S(8) - step * (float)n;
     bool        changed = false;
     ImDrawList* dl = P.dl;
-    dl->AddRectFilled(r.a, r.b, pal.tile, S(18));
-    icons::Draw(dl, ic, ImVec2(r.a.x + S(24), cy), S(22), pal.dim);
-    TextL(dl, fonts.body, r.a.x + S(46), cy, pal.text, label);
+    dl->AddRectFilled(r.a, r.b, pal.tile, S(14));
+    icons::Draw(dl, ic, ImVec2(r.a.x + S(20), cy), S(20), pal.dim);
+    TextL(dl, fonts.body, r.a.x + S(38), cy, pal.text, label);
     ImGui::PushID(label);
     for (int i = 0; i < n; ++i) {
         const Rect h{ImVec2(x0 + step * (float)i, r.a.y), ImVec2(x0 + step * (float)(i + 1), r.b.y)};
@@ -468,8 +467,8 @@ bool Swatches(Icon ic, const char* label, const ImU32* colors, int n, int* v) {
         if (Hit("##swatch", h) && P.enabled && *v != i) { *v = i; changed = true; }
         const float s = std::max(0.0f, Spring(ImGui::GetID("##swatch"), *v == i ? 1.0f : 0.0f, 480.0f, 26.0f));
         ImGui::PopID();
-        dl->AddCircleFilled(h.c(), S(8) + S(1) * s, colors[i]);
-        if (s > 0.02f) dl->AddCircle(h.c(), S(8) + S(5.5f) * s, Alpha(colors[i], s), 0, S(1.5f));
+        dl->AddCircleFilled(h.c(), S(7) + S(1) * s, colors[i]);
+        if (s > 0.02f) dl->AddCircle(h.c(), S(7) + S(5) * s, Alpha(colors[i], s), 0, S(1.5f));
     }
     ImGui::PopID();
     ItemEnd(it, 0.0f);
@@ -477,7 +476,7 @@ bool Swatches(Icon ic, const char* label, const ImU32* colors, int n, int* v) {
 }
 
 bool Slot(const char* label, bool selected, bool filled) {
-    const Rect r = Place(S(76), false);
+    const Rect r = Place(S(64), false);
     const Item it = ItemBegin(r);
     bool       held = false;
     const bool clicked = Hit(label, r, &held) && P.enabled;
@@ -485,28 +484,28 @@ bool Slot(const char* label, bool selected, bool filled) {
     const float   s = Smooth(id, selected ? 1.0f : 0.0f, 16.0f);
     const float   press = Smooth(id + 1, held ? 1.0f : 0.0f, 24.0f);
     const float   f = Smooth(id + 2, filled ? 1.0f : 0.0f, 12.0f);
-    const float   rad = S(18), th = S(1.5f);
+    const float   rad = S(14), th = S(1.5f);
     ImDrawList*   dl = P.dl;
     dl->AddRectFilled(r.a, r.b, Mix(pal.tile, pal.tileHi, s * 0.6f), rad);
     if (s > 0.01f)
         dl->AddRect(ImVec2(r.a.x + th * 0.5f, r.a.y + th * 0.5f), ImVec2(r.b.x - th * 0.5f, r.b.y - th * 0.5f),
                     Alpha(pal.accent, s), rad, 0, th);
-    TextC(dl, fonts.title, r.c().x, r.c().y - S(6), Mix(pal.dim, pal.text, s), label);
-    const ImVec2 dot(r.c().x, r.b.y - S(16));
+    TextC(dl, fonts.title, r.c().x, r.c().y - S(5), Mix(pal.dim, pal.text, s), label);
+    const ImVec2 dot(r.c().x, r.b.y - S(13));
     dl->AddCircleFilled(dot, S(2.5f), Mix(pal.tileHi, pal.accent, f));
     ItemEnd(it, press);
     return clicked;
 }
 
 bool Action(Icon ic, const char* label) {
-    const Rect r = Place(S(56), false);
+    const Rect r = Place(S(44), false);
     const Item it = ItemBegin(r);
     bool       held = false;
     const bool clicked = Hit(label, r, &held) && P.enabled;
     const float press = Smooth(ImGui::GetID(label), held ? 1.0f : 0.0f, 24.0f);
-    const float tw = TextSize(fonts.body, label).x, iw = S(20), gap = S(8);
+    const float tw = TextSize(fonts.body, label).x, iw = S(18), gap = S(7);
     const float x = r.c().x - (iw + gap + tw) * 0.5f, cy = r.c().y;
-    P.dl->AddRectFilled(r.a, r.b, Mix(pal.tile, pal.tileHi, press), S(18));
+    P.dl->AddRectFilled(r.a, r.b, Mix(pal.tile, pal.tileHi, press), S(14));
     icons::Draw(P.dl, ic, ImVec2(x + iw * 0.5f, cy), iw, pal.dim);
     TextL(P.dl, fonts.body, x + iw + gap, cy, pal.text, label);
     ItemEnd(it, press);
@@ -514,7 +513,7 @@ bool Action(Icon ic, const char* label) {
 }
 
 void Caption(const char* text) {
-    const Rect r = Place(S(36), true);
+    const Rect r = Place(S(28), true);
     const Item it = ItemBegin(r);
     TextC(P.dl, fonts.small, r.c().x, r.c().y, pal.mute, text);
     ItemEnd(it, 0.0f);
@@ -535,8 +534,8 @@ void DrawToast() {
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     const ImVec2 ds = ImGui::GetIO().DisplaySize;
     const float  tw = TextSize(fonts.body, gToast.text).x;
-    const float  w = S(14) + S(20) + S(8) + tw + S(18), h = S(42);
-    const Rect   r{ImVec2((ds.x - w) * 0.5f, ds.y - S(36) - h), ImVec2((ds.x + w) * 0.5f, ds.y - S(36))};
+    const float  w = S(14) + S(20) + S(8) + tw + S(18), h = S(38);
+    const Rect   r{ImVec2((ds.x - w) * 0.5f, ds.y - S(20) - h), ImVec2((ds.x + w) * 0.5f, ds.y - S(20))};
     const Fx     fx = FxBegin(dl);
     Shadow(dl, r, h * 0.5f, S(16), 0.5f);
     dl->AddRectFilled(r.a, r.b, pal.text, h * 0.5f);
