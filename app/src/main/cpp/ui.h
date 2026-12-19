@@ -72,9 +72,9 @@ void Enabled(bool on);
 void Gap(float units);
 
 // ---- widgets -------------------------------------------------------------------------------
-bool Hero(Icon ic, const char* on, const char* off, bool* v, float seconds);
+bool Hero(Icon ic, const char* title, const char* on, const char* off, bool* v);
 bool Tile(Icon ic, const char* label, bool* v);
-bool Slider(Icon ic, const char* label, float* v, float lo, float hi, const char* fmt);
+bool Slider(Icon ic, const char* label, float* v, float lo, float hi, const char* fmt, bool full = true);
 bool Segment(const char* id, const char* const* labels, int n, int* v);
 bool Swatches(Icon ic, const char* label, const ImU32* colors, int n, int* v);
 bool Slot(const char* label, bool selected, bool filled);
