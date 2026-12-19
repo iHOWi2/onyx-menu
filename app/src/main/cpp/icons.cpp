@@ -40,6 +40,18 @@ const char* const kBody[Ic_COUNT] = {
     /* Moon     */ R"(<path d="M12 3.5 A6.2 6.2 0 0 0 20.5 12 A8.5 8.5 0 1 1 12 3.5 Z"/>)",
     /* Sun      */ R"(<circle cx="12" cy="12" r="3.8"/><path d="M12 2.8 V4.8 M12 19.2 V21.2 M2.8 12 H4.8 M19.2 12 H21.2 M5.5 5.5 L6.9 6.9 M17.1 17.1 L18.5 18.5 M5.5 18.5 L6.9 17.1 M17.1 6.9 L18.5 5.5"/>)",
     /* Target   */ R"(<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5"/>)",
+    /* Crosshair*/ R"(<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5 V8 M12 16 V21.5 M2.5 12 H8 M16 12 H21.5"/>)",
+    /* Box      */ R"(<path d="M4 8.5 V4 H8.5 M15.5 4 H20 V8.5 M20 15.5 V20 H15.5 M8.5 20 H4 V15.5"/>)",
+    /* Figure   */ R"(<circle cx="12" cy="5" r="2.3"/><path d="M12 7.5 V14 M7 10.5 H17 M12 14 L8.5 20.5 M12 14 L15.5 20.5"/>)",
+    /* Heart    */ R"(<path d="M12 20.5 L4.6 13 A5 5 0 0 1 12 6.4 A5 5 0 0 1 19.4 13 Z"/>)",
+    /* Tag      */ R"(<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7.5 12 H12.5 M16 12 H16.5"/>)",
+    /* Ruler    */ R"(<path d="M3 12 H21 M7 8 L3 12 L7 16 M17 8 L21 12 L17 16"/>)",
+    /* Tracer   */ R"(<path d="M12 20.5 L4.5 5 M12 20.5 V4 M12 20.5 L19.5 5"/>)",
+    /* Radar    */ R"(<circle cx="12" cy="12" r="8.5"/><path d="M12 12 L17.6 6.4"/><circle cx="8.5" cy="14.5" r="0.6"/>)",
+    /* EyeOff   */ R"(<path d="M2.5 12 C5 7.5 8.3 5.5 12 5.5 C15.7 5.5 19 7.5 21.5 12 C19 16.5 15.7 18.5 12 18.5 C8.3 18.5 5 16.5 2.5 12 Z"/><path d="M5 3.5 L19 20.5"/>)",
+    /* Recoil   */ R"(<path d="M12 4.5 V19 M6.5 13.5 L12 19 L17.5 13.5"/>)",
+    /* Jump     */ R"(<path d="M6.5 12 L12 6.5 L17.5 12 M6.5 18.5 L12 13 L17.5 18.5"/>)",
+    /* Zoom     */ R"(<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L20.5 20.5"/>)",
 };
 
 const int   kCols = 8;
