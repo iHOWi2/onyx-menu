@@ -337,7 +337,7 @@ void Enabled(bool on) {
 
 // ---- widgets -------------------------------------------------------------------------------
 
-bool Hero(Icon ic, const char* on, const char* off, bool* v, float seconds) {
+bool Hero(Icon ic, const char* title, const char* on, const char* off, bool* v) {
     const Rect r = Place(S(60), true);
     const Item it = ItemBegin(r);
     bool held = false, changed = false;
@@ -360,12 +360,9 @@ bool Hero(Icon ic, const char* on, const char* off, bool* v, float seconds) {
     icons::Draw(dl, ic, c, S(22), Mix(pal.dim, pal.onAccent, a));
 
     const float tx = c.x + R + S(16);
-    TextL(dl, fonts.title, tx, cy - S(8) + (1.0f - a) * S(5), Alpha(pal.text, a), on);
-    TextL(dl, fonts.title, tx, cy - S(8) - a * S(5), Alpha(pal.text, 1.0f - a), off);
-    char      buf[16];
-    const int sec = (int)seconds;
-    snprintf(buf, sizeof buf, "%02d:%02d:%02d", sec / 3600 % 100, sec / 60 % 60, sec % 60);
-    TextL(dl, fonts.small, tx, cy + S(12), Mix(pal.mute, pal.dim, a), buf);
+    TextL(dl, fonts.title, tx, cy - S(8), Mix(pal.dim, pal.text, a), title);
+    TextL(dl, fonts.small, tx, cy + S(12) + (1.0f - a) * S(4), Alpha(pal.dim, a), on); // summary swaps with the state
+    TextL(dl, fonts.small, tx, cy + S(12) - a * S(4), Alpha(pal.mute, 1.0f - a), off);
 
     const float bw = S(3), step = S(6), x1 = r.b.x - S(20);
     for (int i = 0; i < 5; ++i) { // level meter
@@ -394,8 +391,8 @@ bool Tile(Icon ic, const char* label, bool* v) {
     return changed;
 }
 
-bool Slider(Icon ic, const char* label, float* v, float lo, float hi, const char* fmt) {
-    const Rect r = Place(S(44), true);
+bool Slider(Icon ic, const char* label, float* v, float lo, float hi, const char* fmt, bool full) {
+    const Rect r = Place(S(44), full);
     const Item it = ItemBegin(r);
     ImGuiIO&   io = ImGui::GetIO();
     ImGui::SetCursorScreenPos(r.a);
